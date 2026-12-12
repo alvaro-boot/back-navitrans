@@ -113,7 +113,7 @@ export class BallService {
     let entries: Array<{
       id: string;
       name: string;
-      nominations: number;
+      nominations?: number;
       votes?: number;
       winner?: boolean;
     }> = [];
@@ -121,13 +121,13 @@ export class BallService {
     if (phase === 'nominations') {
       const nominees = await this.nominees.find({
         where: { categoryId: category.id },
-        order: { nominationCount: 'DESC', name: 'ASC' },
       });
-      entries = nominees.map((nominee) => ({
-        id: nominee.id,
-        name: nominee.name,
-        nominations: nominee.nominationCount,
-      }));
+      entries = nominees
+        .map((nominee) => ({
+          id: nominee.id,
+          name: nominee.name,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
     } else {
       const rows = await this.finalists.find({
         where: { categoryId: category.id },
