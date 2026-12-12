@@ -407,6 +407,45 @@ export class BallService {
     return { phase: event.phase, open };
   }
 
+  async reveal() {
+    const night = await this.night();
+    if (night.phase !== 'results') return { published: false, categories: [] };
+    const [categories, grouped] = await Promise.all([
+      this.categories.find({
+        order: { sortOrder: 'ASC' },
+        relations: { finalists: { nominee: true } },
+      }),
+      this.votes
+        .createQueryBuilder('vote')
+        .select('vote.nomineeId', 'nomineeId')
+        .addSelect('COUNT(*)', 'total')
+        .groupBy('vote.nomineeId')
+        .getRawMany<{ nomineeId: string; total: string }>(),
+    ]);
+    const counts = new Map(grouped.map((row) => [row.nomineeId, Number(row.total)]));
+    return {
+      published: true,
+      categories: categories.map((category) => {
+        const rows = category.finalists ?? [];
+        const max = Math.max(0, ...rows.map((row) => counts.get(row.nomineeId) ?? 0));
+        const winners = rows
+          .filter((row) => row.nominee && max > 0 && (counts.get(row.nomineeId) ?? 0) === max)
+          .map((row) => ({
+            name: row.nominee.name,
+            votes: counts.get(row.nomineeId) ?? 0,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+        return {
+          slug: category.slug,
+          name: category.name,
+          isMention: category.isMention,
+          sortOrder: category.sortOrder,
+          winners,
+        };
+      }),
+    };
+  }
+
   async renameNominee(id: string, rawName: unknown) {
     this.assertNomineeId(id);
     const parsed = parseAka(rawName);

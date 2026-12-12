@@ -15,6 +15,7 @@ import { AdminController } from './admin.controller.js';
 import { BallService } from './ball.service.js';
 import { BootstrapService } from './bootstrap.service.js';
 import { CategoriesController } from './categories.controller.js';
+import { ResultsController } from './results.controller.js';
 
 @Module({
   imports: [
@@ -30,7 +31,7 @@ import { CategoriesController } from './categories.controller.js';
       Admin,
     ]),
   ],
-  controllers: [CategoriesController, AdminController],
+  controllers: [CategoriesController, AdminController, ResultsController],
   providers: [BallService, BootstrapService],
 })
 export class BallModule {}
