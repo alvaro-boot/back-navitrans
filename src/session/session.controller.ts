@@ -9,10 +9,11 @@ export class SessionController {
 
   @Post('session')
   enter(
+    @Req() request: BallRequest,
     @Body() body: { aka?: unknown },
     @Res({ passthrough: true }) response: Response,
   ) {
-    return this.sessions.enterAka(body?.aka, response);
+    return this.sessions.enterAka(body?.aka, request, response);
   }
 
   @Post('logout')

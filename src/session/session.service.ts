@@ -9,8 +9,8 @@ import { BallRequest } from '../common/ball-request.js';
 import { Admin, Event, Participant, Session } from '../entities.js';
 import {
   ADMIN_COOKIE,
-  clearCookieOptions,
-  cookieOptions,
+  clearCookieOptionsFor,
+  cookieOptionsFor,
   PARTICIPANT_COOKIE,
   SESSION_TTL_MS,
 } from './session.constants.js';
@@ -28,14 +28,14 @@ export class SessionService {
   async attach(request: BallRequest, response: Response) {
     const cookies = request.cookies as Record<string, string | undefined> | undefined;
     const [participant, admin] = await Promise.all([
-      this.resolveParticipant(cookies?.[PARTICIPANT_COOKIE], response),
-      this.resolveAdmin(cookies?.[ADMIN_COOKIE], response),
+      this.resolveParticipant(cookies?.[PARTICIPANT_COOKIE], request, response),
+      this.resolveAdmin(cookies?.[ADMIN_COOKIE], request, response),
     ]);
     request.participant = participant;
     request.admin = admin;
   }
 
-  async enterAka(raw: unknown, response: Response) {
+  async enterAka(raw: unknown, request: BallRequest, response: Response) {
     const parsed = parseAka(raw);
     if (!parsed) {
       throw new BadRequestException(
@@ -62,11 +62,11 @@ export class SessionService {
     if (!participant) {
       throw new BadRequestException('No se pudo registrar el AKA.');
     }
-    await this.open(response, PARTICIPANT_COOKIE, { participantId: participant.id });
+    await this.open(request, response, PARTICIPANT_COOKIE, { participantId: participant.id });
     return { aka: participant.aka };
   }
 
-  async loginAdmin(username: unknown, password: unknown, response: Response) {
+  async loginAdmin(username: unknown, password: unknown, request: BallRequest, response: Response) {
     const name = typeof username === 'string' ? username.trim() : '';
     const secret = typeof password === 'string' ? password : '';
     const admin = name
@@ -76,21 +76,21 @@ export class SessionService {
     if (!admin || !matches) {
       throw new UnauthorizedException('Usuario o contraseña incorrectos.');
     }
-    await this.open(response, ADMIN_COOKIE, { adminId: admin.id });
+    await this.open(request, response, ADMIN_COOKIE, { adminId: admin.id });
     return { username: admin.username };
   }
 
   async logout(response: Response, request: BallRequest) {
     const cookies = request.cookies as Record<string, string | undefined> | undefined;
     await Promise.all([
-      this.close(response, PARTICIPANT_COOKIE, cookies?.[PARTICIPANT_COOKIE]),
-      this.close(response, ADMIN_COOKIE, cookies?.[ADMIN_COOKIE]),
+      this.close(request, response, PARTICIPANT_COOKIE, cookies?.[PARTICIPANT_COOKIE]),
+      this.close(request, response, ADMIN_COOKIE, cookies?.[ADMIN_COOKIE]),
     ]);
   }
 
   async logoutAdmin(response: Response, request: BallRequest) {
     const cookies = request.cookies as Record<string, string | undefined> | undefined;
-    await this.close(response, ADMIN_COOKIE, cookies?.[ADMIN_COOKIE]);
+    await this.close(request, response, ADMIN_COOKIE, cookies?.[ADMIN_COOKIE]);
   }
 
   async me(request: BallRequest) {
@@ -105,6 +105,7 @@ export class SessionService {
   }
 
   private async open(
+    request: BallRequest,
     response: Response,
     cookieName: string,
     owner: { participantId?: string; adminId?: string },
@@ -118,27 +119,27 @@ export class SessionService {
         expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       }),
     );
-    response.cookie(cookieName, token, cookieOptions);
+    response.cookie(cookieName, token, cookieOptionsFor(request));
   }
 
-  private async close(response: Response, cookieName: string, token?: string) {
+  private async close(request: BallRequest, response: Response, cookieName: string, token?: string) {
     if (token) await this.sessions.delete({ token });
-    response.clearCookie(cookieName, clearCookieOptions);
+    response.clearCookie(cookieName, clearCookieOptionsFor(request));
   }
 
-  private async resolveParticipant(token: string | undefined, response: Response) {
+  private async resolveParticipant(token: string | undefined, request: BallRequest, response: Response) {
     const session = await this.liveSession(token);
     if (!session?.participant) {
-      if (token) response.clearCookie(PARTICIPANT_COOKIE, clearCookieOptions);
+      if (token) response.clearCookie(PARTICIPANT_COOKIE, clearCookieOptionsFor(request));
       return null;
     }
     return { id: session.participant.id, aka: session.participant.aka };
   }
 
-  private async resolveAdmin(token: string | undefined, response: Response) {
+  private async resolveAdmin(token: string | undefined, request: BallRequest, response: Response) {
     const session = await this.liveSession(token);
     if (!session?.admin) {
-      if (token) response.clearCookie(ADMIN_COOKIE, clearCookieOptions);
+      if (token) response.clearCookie(ADMIN_COOKIE, clearCookieOptionsFor(request));
       return null;
     }
     return { id: session.admin.id, username: session.admin.username };

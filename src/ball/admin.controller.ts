@@ -14,10 +14,11 @@ export class AdminController {
 
   @Post('login')
   login(
+    @Req() request: BallRequest,
     @Body() body: { username?: unknown; password?: unknown },
     @Res({ passthrough: true }) response: Response,
   ) {
-    return this.sessions.loginAdmin(body?.username, body?.password, response);
+    return this.sessions.loginAdmin(body?.username, body?.password, request, response);
   }
 
   @Post('logout')
