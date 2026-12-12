@@ -1,0 +1,54 @@
+import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import type { BallRequest } from '../common/ball-request';
+import { AdminGuard } from '../common/guards';
+import { SessionService } from '../session/session.service';
+import { BallService } from './ball.service';
+
+@Controller('admin')
+export class AdminController {
+  constructor(
+    private readonly sessions: SessionService,
+    private readonly ball: BallService,
+  ) {}
+
+  @Post('login')
+  login(
+    @Body() body: { username?: unknown; password?: unknown },
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.sessions.loginAdmin(body?.username, body?.password, response);
+  }
+
+  @Post('logout')
+  logout(
+    @Req() request: BallRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.sessions.logoutAdmin(response, request);
+  }
+
+  @Get('overview')
+  @UseGuards(AdminGuard)
+  overview() {
+    return this.ball.overview();
+  }
+
+  @Post('phase')
+  @UseGuards(AdminGuard)
+  phase(@Body() body: { phase?: unknown }) {
+    return this.ball.advance(body?.phase);
+  }
+
+  @Post('process')
+  @UseGuards(AdminGuard)
+  process(@Body() body: { open?: unknown }) {
+    return this.ball.setProcess(body?.open);
+  }
+
+  @Post('reset')
+  @UseGuards(AdminGuard)
+  reset() {
+    return this.ball.resetNight();
+  }
+}
