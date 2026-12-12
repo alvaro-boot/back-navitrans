@@ -22,6 +22,7 @@ export const CATEGORIES = [
   { slug: 'gestore', name: 'Gestore del año', isMention: false },
   { slug: 'mc', name: 'Mc del año', isMention: false },
   { slug: 'dj', name: 'Dj del año', isMention: false },
+  { slug: 'commentator', name: 'Commentator del año', isMention: false },
   { slug: 'malviajade', name: 'Malviajade del año', isMention: true },
   { slug: 'popperiade', name: 'Popperiade del año', isMention: true },
   { slug: 'impuntual', name: 'Impuntual del año', isMention: true },
