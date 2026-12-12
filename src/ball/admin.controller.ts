@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import type { BallRequest } from '../common/ball-request.js';
 import { AdminGuard } from '../common/guards.js';
@@ -51,5 +51,17 @@ export class AdminController {
   @UseGuards(AdminGuard)
   reset() {
     return this.ball.resetNight();
+  }
+
+  @Patch('nominees/:id')
+  @UseGuards(AdminGuard)
+  renameNominee(@Param('id') id: string, @Body() body: { name?: unknown }) {
+    return this.ball.renameNominee(id, body?.name);
+  }
+
+  @Delete('nominees/:id')
+  @UseGuards(AdminGuard)
+  removeNominee(@Param('id') id: string) {
+    return this.ball.removeNominee(id);
   }
 }

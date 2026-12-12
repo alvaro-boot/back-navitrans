@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { parseAka } from '../common/aka.js';
 import { selectFinalists } from '../common/finalists.js';
 import {
@@ -407,6 +407,50 @@ export class BallService {
     return { phase: event.phase, open };
   }
 
+  async renameNominee(id: string, rawName: unknown) {
+    this.assertNomineeId(id);
+    const parsed = parseAka(rawName);
+    if (!parsed) {
+      throw new BadRequestException(
+        'El nombre necesita entre 2 y 40 caracteres: letras, números y espacios.',
+      );
+    }
+    await this.dataSource.transaction(async (tx) => {
+      const nominee = await tx.findOne(Nominee, { where: { id } });
+      if (!nominee) throw new NotFoundException('Esa persona ya no está en la lista.');
+      if (nominee.nameNormalized === parsed.normalized) {
+        if (nominee.name !== parsed.display) {
+          await tx.update(Nominee, { id: nominee.id }, { name: parsed.display });
+        }
+        return;
+      }
+      const other = await tx.findOne(Nominee, {
+        where: { categoryId: nominee.categoryId, nameNormalized: parsed.normalized },
+      });
+      if (!other) {
+        await tx.update(Nominee, { id: nominee.id }, {
+          name: parsed.display,
+          nameNormalized: parsed.normalized,
+        });
+        return;
+      }
+      await this.mergeNominee(tx, nominee, other);
+    });
+    this.logger.log(`Nominada corregida: ${parsed.display}`);
+    return this.overview();
+  }
+
+  async removeNominee(id: string) {
+    this.assertNomineeId(id);
+    await this.dataSource.transaction(async (tx) => {
+      const nominee = await tx.findOne(Nominee, { where: { id } });
+      if (!nominee) throw new NotFoundException('Esa persona ya no está en la lista.');
+      await this.deleteNominee(tx, nominee.id);
+    });
+    this.logger.log('Nominada eliminada');
+    return this.overview();
+  }
+
   async resetNight() {
     await this.dataSource.transaction(async (tx) => {
       await tx.createQueryBuilder().delete().from(Vote).execute();
@@ -512,6 +556,54 @@ export class BallService {
       );
     }
     return map;
+  }
+
+  private assertNomineeId(id: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException('Esa persona ya no está en la lista.');
+    }
+  }
+
+  private async mergeNominee(tx: EntityManager, source: Nominee, target: Nominee) {
+    await this.moveToNominee(tx, Nomination, source.id, target.id);
+    await this.moveToNominee(tx, Vote, source.id, target.id);
+    const sourceFinalist = await tx.findOne(Finalist, { where: { nomineeId: source.id } });
+    const targetFinalist = await tx.findOne(Finalist, { where: { nomineeId: target.id } });
+    if (sourceFinalist && !targetFinalist) {
+      sourceFinalist.nomineeId = target.id;
+      await tx.save(sourceFinalist);
+    }
+    await this.deleteNominee(tx, source.id);
+    const nominationCount = await tx.count(Nomination, { where: { nomineeId: target.id } });
+    await tx.update(Nominee, { id: target.id }, { nominationCount });
+    await tx.update(Finalist, { nomineeId: target.id }, { nominationCount });
+  }
+
+  private async moveToNominee(
+    tx: EntityManager,
+    entity: typeof Nomination | typeof Vote,
+    sourceId: string,
+    targetId: string,
+  ) {
+    const rows = await tx.find(entity, { where: { nomineeId: sourceId } });
+    for (const row of rows) {
+      const occupied = await tx.findOne(entity, {
+        where: { participantId: row.participantId, categoryId: row.categoryId },
+      });
+      if (occupied && occupied.id !== row.id) {
+        await tx.delete(entity, { id: row.id });
+        continue;
+      }
+      row.nomineeId = targetId;
+      await tx.save(row);
+    }
+  }
+
+  private async deleteNominee(tx: EntityManager, nomineeId: string) {
+    await tx.delete(Nomination, { nomineeId });
+    await tx.delete(Vote, { nomineeId });
+    await tx.delete(Finalist, { nomineeId });
+    await tx.delete(Nominee, { id: nomineeId });
   }
 
   private async findOrCreateNominee(
