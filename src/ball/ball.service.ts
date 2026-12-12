@@ -16,6 +16,7 @@ import {
   Nomination,
   Nominee,
   Participant,
+  Session,
   Vote,
 } from '../entities.js';
 
@@ -503,9 +504,16 @@ export class BallService {
       await tx.createQueryBuilder().delete().from(Nomination).execute();
       await tx.createQueryBuilder().delete().from(Finalist).execute();
       await tx.createQueryBuilder().delete().from(Nominee).execute();
+      await tx
+        .createQueryBuilder()
+        .delete()
+        .from(Session)
+        .where('"participantId" IS NOT NULL')
+        .execute();
+      await tx.createQueryBuilder().delete().from(Participant).execute();
       await tx.update(Event, { id: 1 }, { phase: 'nominations', processOpen: true });
     });
-    this.logger.log('Noche reiniciada: sin nominaciones ni votos');
+    this.logger.log('Noche reiniciada: sin AKA, nominaciones ni votos');
     return this.overview();
   }
 
