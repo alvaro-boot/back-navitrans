@@ -146,6 +146,13 @@ export class BallService {
             : {}),
         };
       });
+      if (phase === 'results') {
+        entries.sort((a, b) => {
+          const byVotes = (b.votes ?? 0) - (a.votes ?? 0);
+          if (byVotes !== 0) return byVotes;
+          return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+        });
+      }
     }
 
     return {
