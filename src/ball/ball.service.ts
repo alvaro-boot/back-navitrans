@@ -425,7 +425,7 @@ export class BallService {
       if (!event || event.phase !== 'nominations') {
         throw new ConflictException('Las nominaciones ya están cerradas.');
       }
-      await tx.delete(Finalist, {});
+      await tx.createQueryBuilder().delete().from(Finalist).execute();
       const categories = await tx.find(Category, { relations: { nominees: true } });
       for (const category of categories) {
         const picked = selectFinalists(
