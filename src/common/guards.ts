@@ -4,7 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { BallRequest } from './ball-request';
+import { BallRequest } from './ball-request.js';
 
 @Injectable()
 export class ParticipantGuard implements CanActivate {

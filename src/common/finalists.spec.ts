@@ -1,4 +1,4 @@
-import { selectFinalists } from './finalists';
+import { selectFinalists } from './finalists.js';
 
 describe('finalistas', () => {
   it('incluye a quien empata en el quinto puesto', () => {

@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
-import type { BallRequest } from '../common/ball-request';
-import { AdminGuard } from '../common/guards';
-import { SessionService } from '../session/session.service';
-import { BallService } from './ball.service';
+import type { BallRequest } from '../common/ball-request.js';
+import { AdminGuard } from '../common/guards.js';
+import { SessionService } from '../session/session.service.js';
+import { BallService } from './ball.service.js';
 
 @Controller('admin')
 export class AdminController {

@@ -7,8 +7,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { parseAka } from '../common/aka';
-import { selectFinalists } from '../common/finalists';
+import { parseAka } from '../common/aka.js';
+import { selectFinalists } from '../common/finalists.js';
 import {
   Category,
   Event,
@@ -17,7 +17,7 @@ import {
   Nominee,
   Participant,
   Vote,
-} from '../entities';
+} from '../entities.js';
 
 type Phase = 'nominations' | 'voting' | 'results';
 

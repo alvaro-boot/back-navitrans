@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Admin, Event, Participant, Session } from '../entities';
-import { SessionController } from './session.controller';
-import { SessionGuard } from './session.guard';
-import { SessionService } from './session.service';
+import { Admin, Event, Participant, Session } from '../entities.js';
+import { SessionController } from './session.controller.js';
+import { SessionGuard } from './session.guard.js';
+import { SessionService } from './session.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Session, Participant, Admin, Event])],

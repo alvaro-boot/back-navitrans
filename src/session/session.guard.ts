@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Response } from 'express';
 import cookieParser from 'cookie-parser';
-import { BallRequest } from '../common/ball-request';
-import { SessionService } from './session.service';
+import { BallRequest } from '../common/ball-request.js';
+import { SessionService } from './session.service.js';
 
 @Injectable()
 export class SessionGuard implements CanActivate {

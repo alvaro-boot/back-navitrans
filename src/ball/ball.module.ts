@@ -9,12 +9,12 @@ import {
   Nominee,
   Participant,
   Vote,
-} from '../entities';
-import { SessionModule } from '../session/session.module';
-import { AdminController } from './admin.controller';
-import { BallService } from './ball.service';
-import { BootstrapService } from './bootstrap.service';
-import { CategoriesController } from './categories.controller';
+} from '../entities.js';
+import { SessionModule } from '../session/session.module.js';
+import { AdminController } from './admin.controller.js';
+import { BallService } from './ball.service.js';
+import { BootstrapService } from './bootstrap.service.js';
+import { CategoriesController } from './categories.controller.js';
 
 @Module({
   imports: [

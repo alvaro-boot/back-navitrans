@@ -2,8 +2,8 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { hash } from 'bcryptjs';
 import { Not, Repository } from 'typeorm';
-import { CATEGORIES } from '../common/catalog';
-import { Admin, Category, Event } from '../entities';
+import { CATEGORIES } from '../common/catalog.js';
+import { Admin, Category, Event } from '../entities.js';
 
 @Injectable()
 export class BootstrapService implements OnModuleInit {

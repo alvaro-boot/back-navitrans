@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
-import type { BallRequest } from '../common/ball-request';
-import { ParticipantGuard } from '../common/guards';
-import { BallService } from './ball.service';
+import type { BallRequest } from '../common/ball-request.js';
+import { ParticipantGuard } from '../common/guards.js';
+import { BallService } from './ball.service.js';
 
 @Controller('categories')
 @UseGuards(ParticipantGuard)

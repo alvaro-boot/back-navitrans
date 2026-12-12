@@ -1,12 +1,12 @@
-import './config/env';
+import './config/env.js';
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ApiExceptionFilter } from './common/api-exception.filter';
-import { entities } from './entities';
-import { BallModule } from './ball/ball.module';
-import { SessionGuard } from './session/session.guard';
-import { SessionModule } from './session/session.module';
+import { ApiExceptionFilter } from './common/api-exception.filter.js';
+import { entities } from './entities.js';
+import { BallModule } from './ball/ball.module.js';
+import { SessionGuard } from './session/session.guard.js';
+import { SessionModule } from './session/session.module.js';
 
 @Module({
   imports: [

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import type { BallRequest } from '../common/ball-request';
-import { SessionService } from './session.service';
+import type { BallRequest } from '../common/ball-request.js';
+import { SessionService } from './session.service.js';
 
 @Controller()
 export class SessionController {

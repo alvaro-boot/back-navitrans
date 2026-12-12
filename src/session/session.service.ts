@@ -4,16 +4,16 @@ import { compare } from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { Response } from 'express';
 import { LessThan, Repository } from 'typeorm';
-import { parseAka } from '../common/aka';
-import { BallRequest } from '../common/ball-request';
-import { Admin, Event, Participant, Session } from '../entities';
+import { parseAka } from '../common/aka.js';
+import { BallRequest } from '../common/ball-request.js';
+import { Admin, Event, Participant, Session } from '../entities.js';
 import {
   ADMIN_COOKIE,
   clearCookieOptions,
   cookieOptions,
   PARTICIPANT_COOKIE,
   SESSION_TTL_MS,
-} from './session.constants';
+} from './session.constants.js';
 
 @Injectable()
 export class SessionService {
