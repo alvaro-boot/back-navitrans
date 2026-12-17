@@ -155,6 +155,9 @@ export class Nominee {
   @Column({ default: 0 })
   nominationCount: number;
 
+  @Column({ default: false })
+  advances: boolean;
+
   @OneToMany(() => Nomination, (nomination) => nomination.nominee)
   nominations: Nomination[];
 

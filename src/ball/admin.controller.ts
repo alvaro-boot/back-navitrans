@@ -64,4 +64,16 @@ export class AdminController {
   removeNominee(@Param('id') id: string) {
     return this.ball.removeNominee(id);
   }
+
+  @Post('nominees/:id/advance')
+  @UseGuards(AdminGuard)
+  advance(@Param('id') id: string, @Body() body: { pass?: unknown }) {
+    return this.ball.setAdvance(id, body?.pass);
+  }
+
+  @Delete('participants/:id')
+  @UseGuards(AdminGuard)
+  removeParticipant(@Param('id') id: string) {
+    return this.ball.removeParticipant(id);
+  }
 }

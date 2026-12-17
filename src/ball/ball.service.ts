@@ -8,7 +8,6 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { parseAka } from '../common/aka.js';
-import { selectFinalists } from '../common/finalists.js';
 import {
   Category,
   Event,
@@ -324,16 +323,10 @@ export class BallService {
     const advancingIds = new Map<string, Set<string>>();
     if (phase === 'nominations') {
       for (const category of categories) {
-        const picked = selectFinalists(
-          category.nominees
-            .filter((nominee) => nominee.nominationCount > 0)
-            .map((nominee) => ({
-              id: nominee.id,
-              name: nominee.name,
-              nominationCount: nominee.nominationCount,
-            })),
+        advancingIds.set(
+          category.id,
+          new Set(category.nominees.filter((nominee) => nominee.advances).map((nominee) => nominee.id)),
         );
-        advancingIds.set(category.id, new Set(picked.map((person) => person.id)));
       }
     } else {
       for (const category of categories) {
@@ -353,6 +346,7 @@ export class BallService {
       voteCount: voteRows.length,
       people: participants
         .map((person) => ({
+          id: person.id,
           aka: person.aka,
           nominations: nominationsByPerson.get(person.id) ?? [],
           votes: votesByPerson.get(person.id) ?? [],
@@ -487,6 +481,65 @@ export class BallService {
     return this.overview();
   }
 
+  async setAdvance(id: string, pass: unknown) {
+    this.assertNomineeId(id);
+    if (typeof pass !== 'boolean') {
+      throw new BadRequestException('Indica si esa persona pasa a votación.');
+    }
+    await this.dataSource.transaction(async (tx) => {
+      const nominee = await tx.findOne(Nominee, { where: { id } });
+      if (!nominee) throw new NotFoundException('Esa persona ya no está en la lista.');
+      const event = await tx.findOne(Event, { where: { id: 1 } });
+      if (!event || event.phase === 'results') {
+        throw new ConflictException('Los resultados ya están publicados.');
+      }
+      nominee.advances = pass;
+      await tx.save(nominee);
+      if (event.phase !== 'voting') return;
+      if (pass) {
+        const existing = await tx.findOne(Finalist, { where: { nomineeId: nominee.id } });
+        if (!existing) {
+          const rank = (await tx.count(Finalist, { where: { categoryId: nominee.categoryId } })) + 1;
+          await tx.save(
+            tx.create(Finalist, {
+              categoryId: nominee.categoryId,
+              nomineeId: nominee.id,
+              nominationCount: nominee.nominationCount,
+              rank,
+            }),
+          );
+        }
+        return;
+      }
+      await tx.delete(Vote, { nomineeId: nominee.id });
+      await tx.delete(Finalist, { nomineeId: nominee.id });
+    });
+    this.logger.log(pass ? 'Pasa a votación' : 'Sale de la votación');
+    return this.overview();
+  }
+
+  async removeParticipant(id: string) {
+    this.assertNomineeId(id);
+    await this.dataSource.transaction(async (tx) => {
+      const person = await tx.findOne(Participant, { where: { id } });
+      if (!person) throw new NotFoundException('Ese AKA ya no está.');
+      const nominations = await tx.find(Nomination, { where: { participantId: id } });
+      await tx.delete(Nomination, { participantId: id });
+      for (const row of nominations) {
+        await this.recount(
+          tx.getRepository(Nominee),
+          tx.getRepository(Nomination),
+          row.nomineeId,
+        );
+      }
+      await tx.delete(Vote, { participantId: id });
+      await tx.delete(Session, { participantId: id });
+      await tx.delete(Participant, { id });
+    });
+    this.logger.log('AKA eliminado con sus nominaciones y votos');
+    return this.overview();
+  }
+
   async removeNominee(id: string) {
     this.assertNomineeId(id);
     await this.dataSource.transaction(async (tx) => {
@@ -526,22 +579,19 @@ export class BallService {
       await tx.createQueryBuilder().delete().from(Finalist).execute();
       const categories = await tx.find(Category, { relations: { nominees: true } });
       for (const category of categories) {
-        const picked = selectFinalists(
-          category.nominees
-            .filter((nominee) => nominee.nominationCount > 0)
-            .map((nominee) => ({
-              id: nominee.id,
-              name: nominee.name,
-              nominationCount: nominee.nominationCount,
-            })),
-        );
-        for (const person of picked) {
+        const picked = category.nominees
+          .filter((nominee) => nominee.advances)
+          .sort((a, b) => {
+            if (b.nominationCount !== a.nominationCount) return b.nominationCount - a.nominationCount;
+            return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+          });
+        for (const [index, person] of picked.entries()) {
           await tx.save(
             tx.create(Finalist, {
               categoryId: category.id,
               nomineeId: person.id,
               nominationCount: person.nominationCount,
-              rank: person.rank,
+              rank: index + 1,
             }),
           );
         }
@@ -686,6 +736,8 @@ export class BallService {
   ) {
     const nominationCount = await nominations.count({ where: { nomineeId } });
     if (nominationCount === 0) {
+      await nominations.manager.delete(Vote, { nomineeId });
+      await nominations.manager.delete(Finalist, { nomineeId });
       await nominees.delete({ id: nomineeId });
       return;
     }
